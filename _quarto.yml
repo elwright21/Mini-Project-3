@@ -1,13 +1,17 @@
 project:
   type: website
+  output-dir: docs
 
 website:
-  title: "Mini Project 3"
+  title: "Ella Wright"
   navbar:
     left:
       - href: index.qmd
-        text: Home
-      - about.qmd
+        text: About Me
+      - href: text-analysis.qmd
+        text: Text Analysis
+      - href: state-maps.qmd
+        text: State Maps
 
 format:
   html:

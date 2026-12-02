@@ -1,0 +1,248 @@
+---
+title: "National Park Service"
+format: html
+---
+
+```{r}
+#| include: FALSE
+
+library(tidyverse)
+library(stringr)
+library(httr2)
+library(httr)
+library(tidycensus)
+library(maps)
+library(sf)
+library(leaflet)
+library(htmltools)
+```
+
+```{r}
+#| include: false
+
+api_key_2 <- readLines("api_key_2")
+api_key_2
+```
+
+
+
+```{r}
+#| include: false
+
+url <- "https://developer.nps.gov/api/v1/parks"
+
+response <- GET(
+  url,
+  query = list(limit = 500),
+  add_headers("X-Api-Key" = api_key_2)
+)
+
+stop_for_status(response)
+
+details <- content(response, "parsed")
+
+parks <- details$data
+
+length(parks)
+```
+
+```{r}
+#| include: false
+
+park_data <- map_dfr(parks, function(park) {
+
+  # Get the park address
+  address <- if (length(park$addresses) > 0) {
+    park$addresses[[1]]
+  } else {
+    list()
+  }
+
+  parks_address <- paste(
+    na.omit(c(
+      address$line1,
+      address$line2,
+      address$line3,
+      address$city,
+      address$stateCode,
+      address$postalCode
+    )),
+    collapse = " "
+  )
+
+  # Get the park activities
+  park_activities <- map_chr(
+    park$activities,
+    "name"
+  )
+
+  tibble(
+    park_code = park$parkCode,
+    park_name = park$fullName,
+    states = park$states,
+    designation = park$designation,
+    parks_address = parks_address,
+    activity_list = paste(park_activities, collapse = ", ")
+  )
+})
+
+park_data
+```
+
+```{r}
+#| include: false
+
+park_counts <- park_data |>
+  separate_rows(states, sep = ",\\s*") |>
+  filter(states %in% state.abb) |>
+  count(states, name = "number_of_parks")
+```
+
+```{r}
+#| include: false
+
+state_lookup <- tibble(
+  state_abbr = state.abb,
+  state = str_to_lower(state.name)
+)
+
+park_states <- park_data |>
+  separate_rows(states, sep = ",\\s*") |>
+  mutate(states = str_trim(states)) |>
+  left_join(state_lookup, by = c("states" = "state_abbr")) |>
+  filter(!is.na(state))
+
+park_counts <- park_states |>
+  distinct(state, park_code) |>
+  count(state, name = "number_of_sites")
+
+park_counts
+```
+
+```{r}
+#| include: false
+
+park_designations <- park_states |>
+  filter(!is.na(designation), designation != "") |>
+  distinct(state, park_code, designation) |>
+  count(state, designation, name = "site_count") |>
+  group_by(state) |>
+  slice_max(site_count, n = 1, with_ties = FALSE) |>
+  ungroup()
+
+park_designations
+```
+
+```{r}
+#| include: false
+
+states_polygon <- as_tibble(map_data("state")) |>
+  select(region, group, order, lat, long) |>
+  mutate(state = region)
+
+states_sf <- read_sf("https://rstudio.github.io/leaflet/json/us-states.geojson") |>
+  select(name, geometry) |>
+  mutate(state = str_to_lower(name))
+
+contiguous_states <- unique(states_polygon$state)
+
+states_sf <- states_sf |>
+  filter(state %in% contiguous_states)
+```
+
+```{r}
+#| include: false
+
+poly_counts <- states_polygon |>
+  left_join(park_counts, by = "state")
+
+sf_counts <- states_sf |>
+  left_join(park_counts, by = "state")
+
+poly_designations <- states_polygon |>
+  left_join(park_designations, by = "state")
+
+sf_designations <- states_sf |>
+  left_join(park_designations, by = "state")
+```
+
+# Amount of National Park Service Sites in Each State
+
+```{r}
+#| echo: false
+
+ggplot(data = poly_counts) +
+  geom_polygon(
+    aes(x = long, y = lat, group = group, fill = number_of_sites),
+    color = "white",
+    linewidth = 0.2) +
+  coord_map() +
+  theme_minimal() +
+  scale_fill_viridis_c(name = "Number of NPS Sites") +
+  labs(title = "Number of National Park Service Sites in Each State",
+       caption = "Source: National Park Service (NPS) Developer API")
+```
+
+>> National Park Service sites are heavily concentrated in the Western states, like California, Utah, and Arizona, and the Eastern States, like New York, Virginia, and Pennsylvania. In contrast, the Great Plains and Midwest states, like North Dakota, Kansas, and Iowa, have significantly fewer NPS sites. This difference shows how parks vary by region, with big natural areas in the West and historic sites in the East.
+
+```{r}
+#| echo: false
+
+sf_counts <- sf_counts |>
+  mutate(labels = str_c(str_to_title(state), ": ", number_of_sites, " NPS sites"))
+
+labels <- lapply(sf_counts$labels, HTML)
+
+color_num <- colorNumeric(
+  palette = "viridis",
+  domain = sf_counts$number_of_sites)
+
+leaflet(sf_counts) |>
+  setView(-96, 37.8, 4) |>
+  addTiles() |>
+  addPolygons(fillColor = ~color_num(number_of_sites), weight = 2, opacity = 1, color = "white", fillOpacity = 0.7,
+              highlightOptions = highlightOptions(weight = 5, color = "darkgray", fillOpacity = 0.7, bringToFront = TRUE),
+              label = labels) |>
+  addLegend(pal = color_num, values = ~number_of_sites, title = "Number of NPS Sites", position = "bottomright") |>
+  addControl(html = "<div style='background: rgba(255,255,255,0.8); padding: 4px 8px; font-size: 11px;'>Source: National Park Service (NPS) Developer API</div>",
+             position = "bottomleft")
+```
+
+# National Park Service Site Designations by State
+
+```{r}
+#| echo: false
+
+ggplot(data = poly_designations) +
+  geom_polygon(aes(x = long, y = lat, group = group, fill = designation),
+    color = "white", linewidth = 0.2) +
+  coord_map() +
+  theme_minimal() +
+  scale_fill_brewer(palette = "Set3", name = "Most Common Designation") +
+  labs(title = "Most Common National Park Service Site Designation by State",
+       caption = "Source: National Park Service (NPS) Developer API")
+```
+
+>> Examining the most frequent site designations highlights regional differences in how federal land is categorized. National Monuments and National Parks are more popular in several Western states (like Arizona, New Mexico, and Utah), and National Historic Sites and National Historical Parks were the most common designations in the Midwest and Northeast. States along major river systems or trails often had National Rivers, National Recreation Areas, or National Scenic Trails as their most common designation.
+
+```{r}
+#| echo: false
+
+sf_designations <- sf_designations |>
+  mutate(labels = str_c(str_to_title(state), ": ", designation))
+
+labels <- lapply(sf_designations$labels, HTML)
+
+color_cat <- colorFactor(palette = "Set3", domain = sf_designations$designation)
+
+leaflet(sf_designations) |>
+  setView(-96, 37.8, 4) |>
+  addTiles() |>
+  addPolygons(fillColor = ~color_cat(designation), weight = 2, opacity = 1, color = "white", fillOpacity = 0.7,
+      highlightOptions = highlightOptions(weight = 5, color = "darkgray", fillOpacity = 0.7, bringToFront = TRUE),
+    label = labels) |>
+  addLegend(pal = color_cat, values = ~designation, title = "Most Common Designation", position = "bottomright") |>
+  addControl(html = "<div style='background: rgba(255,255,255,0.8); padding: 4px 8px; font-size: 11px;'>Source: National Park Service (NPS) Developer API</div>",
+             position = "bottomleft")
+```
+

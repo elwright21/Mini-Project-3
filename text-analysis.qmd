@@ -1,0 +1,617 @@
+---
+title: "Parks and Recreation: Text Analysis"
+format: html
+---
+
+# What makes a good episode of Parks and Rec?
+
+When watching Parks and Recreation, it is easy to think about the show in terms of its characters. Leslie is enthusiastic, Ron is serious and independent, April is sarcastic, and Tom is constantly talking about himself. But what happens if we look at the actual language they use?
+
+For this project, I am using scripts from Parks and Recreation to investigate how the show's characters communicate and what makes the show's episodes interesting and successful. I am particularly interested in how much different characters talk, what kind of language they use, whether characters tend to use positive or negative language, and whether these patterns are related to how highly an episode was rated on IMDb. I also wanted to look into the writers and directors for each episode and see whether certain writers or directors are associated with particular patterns in the dialogue or higher-rated episodes.
+
+# Loading Datasets
+
+The data I used is from the seven seasons of Parks and Recreation. I combined 3 datasets, one including the scripts from each episode, one including the IMDb scores of each episode, and one including the writers and directors for each episode. 
+
+The scripts were by episode, so I grouped each season's scripts together then put them into one giant data set. After that I downloaded two different datasets, one with IMDb ratings and one with director and writer information, I also added these to the large dataset of scripts. 
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(tidytext)
+library(wordcloud)
+```
+
+```{r}
+#| include: false
+
+#season 1 individual episodes
+season1ep1 <- read_csv("scripts/s1e01.csv")
+season1ep2 <- read_csv("scripts/s1e02.csv")
+season1ep3 <- read_csv("scripts/s1e03.csv")
+season1ep4 <- read_csv("scripts/s1e04.csv")
+season1ep5 <- read_csv("scripts/s1e05.csv")
+season1ep6 <- read_csv("scripts/s1e06.csv")
+```
+
+```{r}
+#| include: false
+
+#season 2 individual episodes
+season2ep1 <- read_csv("scripts/s2e01.csv")
+season2ep2 <- read_csv("scripts/s2e02.csv")
+season2ep3 <- read_csv("scripts/s2e03.csv")
+season2ep4 <- read_csv("scripts/s2e04.csv")
+season2ep5 <- read_csv("scripts/s2e05.csv")
+season2ep6 <- read_csv("scripts/s2e06.csv")
+season2ep7 <- read_csv("scripts/s2e07.csv")
+season2ep8 <- read_csv("scripts/s2e08.csv")
+season2ep9 <- read_csv("scripts/s2e09.csv")
+season2ep10 <- read_csv("scripts/s2e10.csv")
+season2ep11 <- read_csv("scripts/s2e11.csv")
+season2ep12 <- read_csv("scripts/s2e12.csv")
+season2ep13 <- read_csv("scripts/s2e13.csv")
+season2ep14 <- read_csv("scripts/s2e14.csv")
+season2ep15 <- read_csv("scripts/s2e15.csv")
+season2ep16 <- read_csv("scripts/s2e16.csv")
+season2ep17 <- read_csv("scripts/s2e17.csv")
+season2ep18 <- read_csv("scripts/s2e18.csv")
+season2ep19 <- read_csv("scripts/s2e19.csv")
+season2ep20 <- read_csv("scripts/s2e20.csv")
+season2ep21 <- read_csv("scripts/s2e21.csv")
+season2ep22 <- read_csv("scripts/s2e22.csv")
+season2ep23 <- read_csv("scripts/s2e23.csv")
+season2ep24 <- read_csv("scripts/s2e24.csv")
+```
+
+```{r}
+#| include: false
+
+#season 3 individual episodes
+season3ep1 <- read_csv("scripts/s3e01.csv")
+season3ep2 <- read_csv("scripts/s3e02.csv")
+season3ep3 <- read_csv("scripts/s3e03.csv")
+season3ep4 <- read_csv("scripts/s3e04.csv")
+season3ep5 <- read_csv("scripts/s3e05.csv")
+season3ep6 <- read_csv("scripts/s3e06.csv")
+season3ep7 <- read_csv("scripts/s3e07.csv")
+season3ep8 <- read_csv("scripts/s3e08.csv")
+season3ep9 <- read_csv("scripts/s3e09.csv")
+season3ep10 <- read_csv("scripts/s3e10.csv")
+season3ep11 <- read_csv("scripts/s3e11.csv")
+season3ep12 <- read_csv("scripts/s3e12.csv")
+season3ep13 <- read_csv("scripts/s3e13.csv")
+season3ep14 <- read_csv("scripts/s3e14.csv")
+season3ep15 <- read_csv("scripts/s3e15.csv")
+season3ep16 <- read_csv("scripts/s3e16.csv")
+```
+
+```{r}
+#| include: false
+
+#season 4 individual episodes
+season4ep1 <- read_csv("scripts/s4e01.csv")
+season4ep2 <- read_csv("scripts/s4e02.csv")
+season4ep3 <- read_csv("scripts/s4e03.csv")
+season4ep4 <- read_csv("scripts/s4e04.csv")
+season4ep5 <- read_csv("scripts/s4e05.csv")
+season4ep6 <- read_csv("scripts/s4e06.csv")
+season4ep7 <- read_csv("scripts/s4e07.csv")
+season4ep8 <- read_csv("scripts/s4e08.csv")
+season4ep9 <- read_csv("scripts/s4e09.csv")
+season4ep10 <- read_csv("scripts/s4e10.csv")
+season4ep11 <- read_csv("scripts/s4e11.csv")
+season4ep12 <- read_csv("scripts/s4e12.csv")
+season4ep13 <- read_csv("scripts/s4e13.csv")
+season4ep14 <- read_csv("scripts/s4e14.csv")
+season4ep15 <- read_csv("scripts/s4e15.csv")
+season4ep16 <- read_csv("scripts/s4e16.csv")
+season4ep17 <- read_csv("scripts/s4e17.csv")
+season4ep18 <- read_csv("scripts/s4e18.csv")
+season4ep19 <- read_csv("scripts/s4e19.csv")
+season4ep20 <- read_csv("scripts/s4e20.csv")
+season4ep21 <- read_csv("scripts/s4e21.csv")
+season4ep22 <- read_csv("scripts/s4e22.csv")
+```
+
+```{r}
+#| include: false
+
+#season 5 individual episodes
+season5ep1 <- read_csv("scripts/s5e01.csv")
+season5ep2 <- read_csv("scripts/s5e02.csv")
+season5ep3 <- read_csv("scripts/s5e03.csv")
+season5ep4 <- read_csv("scripts/s5e04.csv")
+season5ep5 <- read_csv("scripts/s5e05.csv")
+season5ep6 <- read_csv("scripts/s5e06.csv")
+season5ep7 <- read_csv("scripts/s5e07.csv")
+season5ep8 <- read_csv("scripts/s5e08.csv")
+season5ep9 <- read_csv("scripts/s5e09.csv")
+season5ep10 <- read_csv("scripts/s5e10.csv")
+season5ep11 <- read_csv("scripts/s5e11.csv")
+season5ep12 <- read_csv("scripts/s5e12.csv")
+season5ep13 <- read_csv("scripts/s5e13.csv")
+season5ep14 <- read_csv("scripts/s5e14.csv")
+season5ep15 <- read_csv("scripts/s5e15.csv")
+season5ep16 <- read_csv("scripts/s5e16.csv")
+season5ep17 <- read_csv("scripts/s5e17.csv")
+season5ep18 <- read_csv("scripts/s5e18.csv")
+season5ep19 <- read_csv("scripts/s5e19.csv")
+season5ep20 <- read_csv("scripts/s5e20.csv")
+season5ep21 <- read_csv("scripts/s5e21.csv")
+season5ep22 <- read_csv("scripts/s5e22.csv")
+```
+
+```{r}
+#| include: false
+
+#season 6 individual episodes
+season6ep1 <- read_csv("scripts/s6e01.csv")
+season6ep2 <- read_csv("scripts/s6e02.csv")
+season6ep3 <- read_csv("scripts/s6e03.csv")
+season6ep4 <- read_csv("scripts/s6e04.csv")
+season6ep5 <- read_csv("scripts/s6e05.csv")
+season6ep6 <- read_csv("scripts/s6e06.csv")
+season6ep7 <- read_csv("scripts/s6e07.csv")
+season6ep8 <- read_csv("scripts/s6e08.csv")
+season6ep9 <- read_csv("scripts/s6e09.csv")
+season6ep10 <- read_csv("scripts/s6e10.csv")
+season6ep11 <- read_csv("scripts/s6e11.csv")
+season6ep12 <- read_csv("scripts/s6e12.csv")
+season6ep13 <- read_csv("scripts/s6e13.csv")
+season6ep14 <- read_csv("scripts/s6e14.csv")
+season6ep15 <- read_csv("scripts/s6e15.csv")
+season6ep16 <- read_csv("scripts/s6e16.csv")
+season6ep17 <- read_csv("scripts/s6e17.csv")
+season6ep18 <- read_csv("scripts/s6e18.csv")
+season6ep19 <- read_csv("scripts/s6e19.csv")
+season6ep20 <- read_csv("scripts/s6e20.csv")
+```
+
+```{r}
+#| include: false
+
+#season 7 individual episodes
+season7ep1 <- read_csv("scripts/s7e01.csv")
+season7ep2 <- read_csv("scripts/s7e02.csv")
+season7ep3 <- read_csv("scripts/s7e03.csv")
+season7ep4 <- read_csv("scripts/s7e04.csv")
+season7ep5 <- read_csv("scripts/s7e05.csv")
+season7ep6 <- read_csv("scripts/s7e06.csv")
+season7ep7 <- read_csv("scripts/s7e07.csv")
+season7ep8 <- read_csv("scripts/s7e08.csv")
+season7ep9 <- read_csv("scripts/s7e09.csv")
+season7ep10 <- read_csv("scripts/s7e10.csv")
+season7ep11 <- read_csv("scripts/s7e11.csv")
+season7ep12 <- read_csv("scripts/s7e12.csv")
+```
+
+```{r}
+#| include: false
+#full season 1 dataset
+season1 <- bind_rows(
+  season1ep1 |> mutate(season = 1, episode = 1),
+  season1ep2 |> mutate(season = 1, episode = 2),
+  season1ep3 |> mutate(season = 1, episode = 3),
+  season1ep4 |> mutate(season = 1, episode = 4),
+  season1ep5 |> mutate(season = 1, episode = 5),
+  season1ep6 |> mutate(season = 1, episode = 6)
+)
+```
+
+```{r}
+#| include: false
+#full season 2 dataset
+season2 <- bind_rows(
+  season2ep1 |> mutate(season = 2, episode = 1),
+  season2ep2 |> mutate(season = 2, episode = 2),
+  season2ep3 |> mutate(season = 2, episode = 3),
+  season2ep4 |> mutate(season = 2, episode = 4),
+  season2ep5 |> mutate(season = 2, episode = 5),
+  season2ep6 |> mutate(season = 2, episode = 6),
+  season2ep7 |> mutate(season = 2, episode = 7),
+  season2ep8 |> mutate(season = 2, episode = 8),
+  season2ep9 |> mutate(season = 2, episode = 9),
+  season2ep10 |> mutate(season = 2, episode = 10),
+  season2ep11 |> mutate(season = 2, episode = 11),
+  season2ep12 |> mutate(season = 2, episode = 12),
+  season2ep13 |> mutate(season = 2, episode = 13),
+  season2ep14 |> mutate(season = 2, episode = 14),
+  season2ep15 |> mutate(season = 2, episode = 15),
+  season2ep16 |> mutate(season = 2, episode = 16),
+  season2ep17 |> mutate(season = 2, episode = 17),
+  season2ep18 |> mutate(season = 2, episode = 18),
+  season2ep19 |> mutate(season = 2, episode = 19),
+  season2ep20 |> mutate(season = 2, episode = 20),
+  season2ep21 |> mutate(season = 2, episode = 21),
+  season2ep22 |> mutate(season = 2, episode = 22),
+  season2ep23 |> mutate(season = 2, episode = 23),
+  season2ep24 |> mutate(season = 2, episode = 24)
+)
+```
+
+```{r}
+#| include: false
+#full season 3 dataset
+season3 <- bind_rows(
+  season3ep1 |> mutate(season = 3, episode = 1),
+  season3ep2 |> mutate(season = 3, episode = 2),
+  season3ep3 |> mutate(season = 3, episode = 3),
+  season3ep4 |> mutate(season = 3, episode = 4),
+  season3ep5 |> mutate(season = 3, episode = 5),
+  season3ep6 |> mutate(season = 3, episode = 6),
+  season3ep7 |> mutate(season = 3, episode = 7),
+  season3ep8 |> mutate(season = 3, episode = 8),
+  season3ep9 |> mutate(season = 3, episode = 9),
+  season3ep10 |> mutate(season = 3, episode = 10),
+  season3ep11 |> mutate(season = 3, episode = 11),
+  season3ep12 |> mutate(season = 3, episode = 12),
+  season3ep13 |> mutate(season = 3, episode = 13),
+  season3ep14 |> mutate(season = 3, episode = 14),
+  season3ep15 |> mutate(season = 3, episode = 15),
+  season3ep16 |> mutate(season = 3, episode = 16)
+)
+```
+
+```{r}
+#| include: false
+#full season 4 dataset
+season4 <- bind_rows(
+  season4ep1 |> mutate(season = 4, episode = 1),
+  season4ep2 |> mutate(season = 4, episode = 2),
+  season4ep3 |> mutate(season = 4, episode = 3),
+  season4ep4 |> mutate(season = 4, episode = 4),
+  season4ep5 |> mutate(season = 4, episode = 5),
+  season4ep6 |> mutate(season = 4, episode = 6),
+  season4ep7 |> mutate(season = 4, episode = 7),
+  season4ep8 |> mutate(season = 4, episode = 8),
+  season4ep9 |> mutate(season = 4, episode = 9),
+  season4ep10 |> mutate(season = 4, episode = 10),
+  season4ep11 |> mutate(season = 4, episode = 11),
+  season4ep12 |> mutate(season = 4, episode = 12),
+  season4ep13 |> mutate(season = 4, episode = 13),
+  season4ep14 |> mutate(season = 4, episode = 14),
+  season4ep15 |> mutate(season = 4, episode = 15),
+  season4ep16 |> mutate(season = 4, episode = 16),
+  season4ep17 |> mutate(season = 4, episode = 17),
+  season4ep18 |> mutate(season = 4, episode = 18),
+  season4ep19 |> mutate(season = 4, episode = 19),
+  season4ep20 |> mutate(season = 4, episode = 20),
+  season4ep21 |> mutate(season = 4, episode = 21),
+  season4ep22 |> mutate(season = 4, episode = 22)
+)
+```
+
+```{r}
+#| include: false
+#full season 5 dataset
+season5 <- bind_rows(
+  season5ep1 |> mutate(season = 5, episode = 1),
+  season5ep2 |> mutate(season = 5, episode = 2),
+  season5ep3 |> mutate(season = 5, episode = 3),
+  season5ep4 |> mutate(season = 5, episode = 4),
+  season5ep5 |> mutate(season = 5, episode = 5),
+  season5ep6 |> mutate(season = 5, episode = 6),
+  season5ep7 |> mutate(season = 5, episode = 7),
+  season5ep8 |> mutate(season = 5, episode = 8),
+  season5ep9 |> mutate(season = 5, episode = 9),
+  season5ep10 |> mutate(season = 5, episode = 10),
+  season5ep11 |> mutate(season = 5, episode = 11),
+  season5ep12 |> mutate(season = 5, episode = 12),
+  season5ep13 |> mutate(season = 5, episode = 13),
+  season5ep14 |> mutate(season = 5, episode = 14),
+  season5ep15 |> mutate(season = 5, episode = 15),
+  season5ep16 |> mutate(season = 5, episode = 16),
+  season5ep17 |> mutate(season = 5, episode = 17),
+  season5ep18 |> mutate(season = 5, episode = 18),
+  season5ep19 |> mutate(season = 5, episode = 19),
+  season5ep20 |> mutate(season = 5, episode = 20),
+  season5ep21 |> mutate(season = 5, episode = 21),
+  season5ep22 |> mutate(season = 5, episode = 22)
+)
+```
+
+```{r}
+#| include: false
+#full season 6 dataset
+season6 <- bind_rows(
+  season6ep1 |> mutate(season = 6, episode = 1),
+  season6ep2 |> mutate(season = 6, episode = 2),
+  season6ep3 |> mutate(season = 6, episode = 3),
+  season6ep4 |> mutate(season = 6, episode = 4),
+  season6ep5 |> mutate(season = 6, episode = 5),
+  season6ep6 |> mutate(season = 6, episode = 6),
+  season6ep7 |> mutate(season = 6, episode = 7),
+  season6ep8 |> mutate(season = 6, episode = 8),
+  season6ep9 |> mutate(season = 6, episode = 9),
+  season6ep10 |> mutate(season = 6, episode = 10),
+  season6ep11 |> mutate(season = 6, episode = 11),
+  season6ep12 |> mutate(season = 6, episode = 12),
+  season6ep13 |> mutate(season = 6, episode = 13),
+  season6ep14 |> mutate(season = 6, episode = 14),
+  season6ep15 |> mutate(season = 6, episode = 15),
+  season6ep16 |> mutate(season = 6, episode = 16),
+  season6ep17 |> mutate(season = 6, episode = 17),
+  season6ep18 |> mutate(season = 6, episode = 18),
+  season6ep19 |> mutate(season = 6, episode = 19),
+  season6ep20 |> mutate(season = 6, episode = 20)
+)
+```
+
+```{r}
+#| include: false
+#full season 7 dataset
+season7 <- bind_rows(
+  season7ep1 |> mutate(season = 7, episode = 1),
+  season7ep2 |> mutate(season = 7, episode = 2),
+  season7ep3 |> mutate(season = 7, episode = 3),
+  season7ep4 |> mutate(season = 7, episode = 4),
+  season7ep5 |> mutate(season = 7, episode = 5),
+  season7ep6 |> mutate(season = 7, episode = 6),
+  season7ep7 |> mutate(season = 7, episode = 7),
+  season7ep8 |> mutate(season = 7, episode = 8),
+  season7ep9 |> mutate(season = 7, episode = 9),
+  season7ep10 |> mutate(season = 7, episode = 10),
+  season7ep11 |> mutate(season = 7, episode = 11),
+  season7ep12 |> mutate(season = 7, episode = 12)
+)
+```
+
+```{r}
+#| include: false
+full_parks_script <- bind_rows(
+  season1,
+  season2,
+  season3,
+  season4,
+  season5,
+  season6,
+  season7
+)
+```
+
+```{r}
+#| include: false
+#IMDB Ratings
+imdb_ratings <- read_csv("ParksNRecData.csv")
+
+imdb_ratings <- imdb_ratings |>
+  rename_with(tolower) |>
+  group_by(season) |> # Use "Season" or "season" based on your IMDb column name
+  mutate(episode = row_number()) |>
+  ungroup()
+
+full_parks_data <- full_parks_script |>
+  left_join(imdb_ratings, by = c("season", "episode"))
+```
+
+```{r}
+#| include: false
+#Directors,Writers, and Viewers
+
+directors_writers <- read_csv("parks_and_rec_episodes.csv")
+
+directors_writers <- directors_writers |>
+  rename(episode = episode_num_in_season)
+  
+full_parks_data <- full_parks_data |>
+  left_join(directors_writers, by = c("season", "episode", "title"))
+
+
+
+```
+
+
+# Who talks the most?
+
+The first question I wanted to answer was which characters dominate the dialogue.
+
+While watching the show, some characters may seem more important because of memorable scenes or storylines. Counting their dialogue gives us a measurable way to look at their presence in the show.
+
+```{r}
+#| echo: false
+
+character_lines <- full_parks_script |> 
+  count(Character, sort = TRUE)
+ 
+character_lines |> 
+  filter(Character != "Extra") |>
+  slice_head(n = 10) |>
+  ggplot(aes(x = reorder(Character, n), y = n)) + 
+  geom_col() + 
+  coord_flip() + 
+  labs( title = "Who Does the Most Talking in Parks and Recreation?", 
+        x = "Character", 
+        y = "Number of Dialogue Lines" )
+```
+
+**Alt Text:** Horizontal bar chart of the number of dialogue lines for the ten Parks and Recreation characters with the most lines. The x-axis is number of lines, from 0 to about 18,000. Leslie Knope is far ahead at about 18,000 lines, roughly three times Tom Haverford in second place at about 6,300, followed by Andy Dwyer, Ben Wyatt, Ron Swanson, Ann Perkins, April Ludgate, and Chris Traeger. The chart shows that the show's dialogue is dominated by its lead character.
+
+This graph shows us by far the person with the most lines is the main character of the show, Leslie Knope. She has about 3 times more dialogue than the character the talks the second most on the show, Tom Haverford. The two characters that suprised me a little bit with how high they were would be Andy Dwyer and Ben Wyatt. Andy Dwyer is a loveable side character that doesn't work in the office with the other characters but is always around to have a funny interjection. I personally didn't think there were a lot of story lines that specifically followed him, so I was surprised to see that he had the 3rd most lines in the show. With Ben Wyatt, he didn't join the show until the last episode of season 2. Despite that he still has the 4th most lines. The amount of lines he had in the last five seasons really shows how quickly he became an important character that the audience loved. 
+
+# What Does Pawnee Talk About?
+
+I separated the dialogue into individual words to see which words appear most frequently and I removed common stop words such as "the," "and," and "a" because they occur frequently without providing much information about the show's topics. The plot below shows the most common words throughout the entire show. 
+
+```{r}
+#| echo: false
+
+parks_words <- full_parks_script |>
+  unnest_tokens(word, Line) |>
+  anti_join(stop_words, by = "word")
+
+parks_word_counts <- parks_words |>
+  count(word) |>
+  arrange(desc(n))
+
+wordcloud(
+  words = parks_word_counts$word,
+  freq = parks_word_counts$n,
+  max.words = 100, 
+  scale = c(3, 0.5)
+)
+```
+
+**Alt Text:** Word cloud of the 100 most common words in Parks and Recreation dialogue after removing common stop words. Word size shows frequency. The largest words are 'gonna', 'yeah', 'leslie', 'hey', 'time', 'ron', 'people', and 'pawnee'. Smaller words such as 'park', 'department', 'government', 'city', and 'meeting' reflect the show's setting. The chart shows that everyday conversation and character names dominate the language, with the local-government workplace in the background. Data come from the Parks and Recreation episode scripts used in this project.
+
+The most common words are mostly everyday conversation: “yeah,” “gonna,” “hey,” and “time.” Character names like “leslie” and “ron” also rank high, since characters constantly address each other. The setting still shows up clearly, with words like “pawnee,” “park,” “department,” “government,” “city,” and “meeting” reflecting the show’s small-town government workplace. Even in a comedy about local government, the language is dominated by casual talk rather than bureaucratic vocabulary.
+
+# Who Is The Most Positive?
+
+One of the things that makes the characters in Parks and Recreation interesting is how different their personalities are. I wanted to see whether those differences could also be seen in the language they use.
+
+```{r}
+#| echo: false
+
+character_sentiment <- parks_words |>
+  inner_join(get_sentiments("bing"), by = "word") |>
+  count(Character, sentiment) |>
+  pivot_wider(
+    names_from = sentiment,
+    values_from = n,
+    values_fill = 0) |>
+  mutate(
+    sentiment_score = positive - negative,
+    total_sentiment_words = positive + negative)
+```
+
+I calculated a sentiment score by subtracting the number of negative words from the number of positive words. A higher score indicates that a character used more positive than negative words.
+
+```{r}
+#| echo: false
+
+character_sentiment |>
+  filter(total_sentiment_words >= 100) |>
+  filter(Character != "Extra") |>
+  ggplot(aes(x = reorder(Character, sentiment_score), y = sentiment_score)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "Positive and Negative Language by Character",
+    x = "Character",
+    y = "Positive Words - Negative Words")
+```
+
+**Alt-text:** Horizontal bar chart of net sentiment score (positive minus negative words, using the Bing lexicon) for Parks and Recreation characters with at least 100 sentiment words. The x-axis runs from about -165 to +135. Chris Traeger is the most positive at about +135, followed by Jerry Gergich at about +73 and Ben Wyatt at about +58. April Ludgate is the most negative at about -165, with Ron Swanson close behind at about -150. Most other characters fall between -50 and +45. The chart shows that characters' personalities, such as Chris's cheerfulness and April's and Ron's dryness, show up in their word choice.
+
+The results match the characters’ personalities well. Chris Traeger, who is relentlessly upbeat, has the most positive score by a wide margin, followed by Jerry and Ben. April Ludgate is the most negative, and Ron Swanson is close behind, which fits their sarcastic and dry personalities. The biggest surprise to me was Leslie, whose score was only slightly positive even though she is the show’s optimist. One limitation is that the Bing lexicon counts individual words and can’t detect sarcasm, so April’s jokes may be scored differently than they sound. Characters with more lines also have more chances to rack up large positive or negative totals.
+
+# Do Higher Rated Episodes Use More Positive Language?
+
+After looking at character sentiment, I wanted to move from the characters to the episodes themselves. IMDb provides a rating for each episode, which gives me a way to compare the language of an episode with how viewers rated it. I also calculated an overall sentiment score for each episode.
+
+
+```{r}
+#| echo: false
+
+episode_sentiment <- parks_words |>
+  inner_join(get_sentiments("bing"), by = "word") |>
+  group_by(season, episode) |>
+  summarise(
+    positive = sum(sentiment == "positive"),
+    negative = sum(sentiment == "negative"),
+    sentiment_score = positive - negative,
+    .groups = "drop")
+
+episode_analysis <- episode_sentiment |>
+  left_join(imdb_ratings,
+    by = c("season", "episode"))
+
+ggplot(episode_analysis, aes(x = sentiment_score, y = rating)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Is More Positive Language Associated With Higher IMDb Ratings?",
+    x = "Episode Sentiment Score",
+    y = "IMDb Rating")
+```
+
+**Alt Text:** Scatterplot of Parks and Recreation episodes, with episode sentiment score (positive minus negative words) on the x-axis, from about -70 to +55, and IMDb rating on the y-axis, from about 7 to 9.6. Each point is one episode. A fitted straight line slopes very slightly downward, from a rating of about 8.4 at the most negative scores to about 8.0 at the most positive. Points are widely scattered, and episodes with similar sentiment have ratings from about 7 to 9.5. The chart shows almost no relationship between how positive an episode's language is and how highly viewers rated it.
+
+I expected happier episodes to be rated higher, but the plot shows almost no relationship. The trend line slopes slightly downward, but the points are widely scattered, and episodes with very similar sentiment scores have ratings ranging from about 7 to 9.5. This suggests that what makes an episode good is not how positive its dialogue is. Important episodes can be emotional or tense, and a lot of the humor comes from characters being negative.
+
+# How Do Characters Talk?
+
+The wordcloud shows what characters say. I also wanted to see how they say it, so I used regular expressions to measure speaking style.
+
+```{r}
+#| echo: false
+
+character_style <- full_parks_data |>
+  group_by(Character) |>
+  summarise(lines = n(),
+    # str_detect() returns TRUE/FALSE for each line and mean() turns that into a rate
+    # Regex 1: "\\?\\s*$" = a question mark followed by optional space (\\s*) at the end of the line ($), so the line is a question
+    question_rate = mean(str_detect(Line, "\\?\\s*$")),
+    catchphrases = sum(str_detect(Line, 
+    # Regex 2: "\\b(treat yo self|waffles?|literally)\\b" matches catchphrases with any boundry
+    regex("\\b(treat yo self|waffles?|literally)\\b", 
+          ignore_case = TRUE))),
+    # Regex 3: "\\w+" matches one or more word characters and counts the number of words in that line
+    words_per_line = mean(str_count(Line, "\\w+")),
+    .groups = "drop") |>
+  filter(lines >= 500)
+```
+
+```{r}
+#| echo: false
+
+character_style |>
+  ggplot(aes(x = reorder(Character, question_rate), y = question_rate)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Share of Each Character's Lines That Are Questions",
+       x = "Character", y = "Percent of lines ending in a question")
+```
+
+**Alt Text:** Horizontal bar chart of the percent of dialogue lines that end in a question for 13 Parks and Recreation characters with at least 500 lines. Mark Brendanawicz asks the most questions, at about 18% of lines, and Ron Swanson asks the fewest, at about 12%. The chart is included to show how speaking style differs between characters, and while there is a slight difference between characters, a lot of the characters are around the same percentage.
+
+Most characters end about 12% to 18% of their lines with a question, so speaking style looks fairly similar across the cast. Mark Brendanawicz asks the most questions, and Ron Swanson asks the fewest. It does make sense that Mark asks the most amount of questions, since he is only n the first two seasons and he is scheptical about the main project the Parks department is trying to get done. Because the gap between the top and bottom characters is only a few percentage points, I wouldn't read much into the exact ranking. A limitation is that this regex only catches lines that end in a question mark, so questions in the middle of a longer line are missed.
+
+# Do Some Writers or Directors Have Higher-Rated Episodes?
+
+Writers and directors both shape an episode, so I compared both. I counted each person's episodes and kept people with at least three episodes. 
+
+```{r}
+#| echo: false
+
+credit_ratings <- full_parks_data |>
+  distinct(season, episode, title, rating, written_by, directed_by) |>
+  pivot_longer(c(written_by, directed_by),
+               names_to = "role", 
+               values_to = "person") |>
+  # Regex 4: "\\s*&\\s*" matches an ampersand with any spaces around it, so credits like "Mike Schur & Harris Wittels" split into separate rows
+  separate_rows(person, sep = "\\s*&\\s*") |>
+  # str_squish() trims leftover spaces at the ends and collapses repeated spaces, so the same person is always spelled identically
+  mutate(person = str_squish(person),
+         role = recode(role, 
+                       written_by = "Writers", 
+                       directed_by = "Directors")) |>
+  filter(!is.na(person), person != "NA") |>
+  group_by(role, person) |>
+  summarise(episodes = n(),
+            mean_rating = mean(rating, na.rm = TRUE),
+            .groups = "drop") |>
+  filter(episodes >= 3)
+
+credit_ratings |>
+  ggplot(aes(x = mean_rating,
+             y = reorder_within(person, mean_rating, role))) +
+  geom_point() +
+  scale_y_reordered() +
+  facet_wrap(~ role, scales = "free_y") +
+  coord_cartesian(xlim = c(7, 9)) +
+  labs(title = "Average IMDb Rating by Writer and Director (3+ episodes)",
+       x = "Average IMDb rating (axis starts at 7)", 
+       y = NULL)
+```
+
+**Alt Text:** Two-panel dot plot of average IMDb rating for Parks and Recreation writers (right) and directors (left) with at least three episodes. Each dot is one person, ordered from highest to lowest average, and the x-axis runs from 7 to 9 in both panels. Among writers, Amy Poehler is highest at about 8.6 and Rachel Axler is lowest at about 7.7. Among directors, Craig Zisk is highest at about 8.5 and Ken Wittingham is lowest at about 8.1. The chart is included to show how much episode ratings differ by creative team member, and the highest and lowest for both differ by aonly a small amount.
+
+Amy Poehler, Michael Schur, and Mike Scully have the highest average ratings among writers with at least three episodes, while Matt Murray and Rachel Axler are lowest. Among directors, Craig Zisk and Randall Einhorn are at the top and Ken Whittingham is at the bottom. The differences are small, and with the writers are mostly within about one point. Many writers have only a few episodes, so a single great or weak episode can move an average a lot. With the directors, the average rating was a lot closer and within .5 points for eachother.  
+
+# Conclusion
+
+This project asked what Parks and Recreation’s language can tell us about the show. Leslie Knope speaks about three times as much as anyone else, though Andy Dwyer and Ben Wyatt had more lines than I expected. The most common words are casual conversation, with Pawnee’s government setting in the background. Sentiment analysis matched the characters’ personalities: Chris is the most positive and April and Ron are the most negative.
+
+I found no strong link between an episode’s overall sentiment and its IMDb rating, so how positive the dialogue is doesn’t explain why people love an episode. Writers and directors showed small differences in average ratings, but small sample sizes and possibly the show’s growth over time make these hard to interpret.
